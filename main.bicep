@@ -13,11 +13,11 @@ param location string = resourceGroup().location
 param resourcePrefix string = 'stdevops'
 
 @description('Nivel de redundancia del almacenamiento.')
-@allowed(['Standard_LRS', 'Standard_GRS'])
+@allowed(['Standard_LRS', 'Standard_GRS', 'Standard_ZRS'])
 param storageSku string = 'Standard_LRS'
 
 var accountName = '${resourcePrefix}${uniqueString(resourceGroup().id, environment)}'
-var labels = {
+var resourceTags  = {
   proyecto: 'diplomado-devops'
   entorno: environment
   responsable: 'equipo-estudiante'
@@ -29,7 +29,7 @@ module storage './modules/storage.bicep' = {
     storageName: accountName
     location: location
     skuName: storageSku
-    tags: labels
+    tags: resourceTags
   }
 }
 
