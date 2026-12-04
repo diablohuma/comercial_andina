@@ -1,0 +1,40 @@
+name: Integracion continua Comercial Andina
+
+'on':
+  push:
+    branches: [main]
+
+  pull_request:
+    branches: [main]
+
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  validar_iac:
+    name: Validar infraestructura Bicep
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Descargar repositorio
+        uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+
+      - name: Explorar entorno de ejecucion
+        shell: bash
+        run: |
+          echo "Evento: $GITHUB_EVENT_NAME"
+          echo "Repositorio: $GITHUB_REPOSITORY"
+          echo "Commit: $GITHUB_SHA"
+
+          echo "Sistema operativo:"
+          uname -a
+
+          echo "Archivos del proyecto:"
+          ls -la
+
+          echo "Version de Git:"
+          git --version
