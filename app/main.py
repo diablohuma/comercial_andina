@@ -8,7 +8,7 @@ def estado_por_tiempo(milisegundos):
     """Decide si el tiempo de respuesta es aceptable para este ejemplo."""
     if milisegundos < 0:
         raise ValueError("El tiempo no puede ser negativo")
-    return "saludable" if milisegundos <= 800 else "revisar"
+    return "saludable" if milisegundos <= 500 else "revisar"
 
 
 class Manejador(BaseHTTPRequestHandler):
