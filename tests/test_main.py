@@ -16,6 +16,11 @@ class PruebasEstado(unittest.TestCase):
         with self.assertRaises(ValueError):
             estado_por_tiempo(-1)
 
+    def test_supera_limite_aceptable(self):
+        self.assertEqual(
+            estado_por_tiempo(501),
+            "revisar"
+        )
 
 if __name__ == "__main__":
     unittest.main()
