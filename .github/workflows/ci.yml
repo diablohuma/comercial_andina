@@ -89,6 +89,24 @@ jobs:
             --resource-group "$SNAP_RG" \
             --location "$SNAP_LOCATION"
 
+      - name: Registrar version e integridad de infraestructura
+        shell: bash
+        run: |
+          git rev-parse HEAD > build/infra/commit.txt
+
+          cd build/infra
+
+          sha256sum main.json \
+            dev.parameters.json \
+            test.parameters.json > SHA256SUMS
+
+      - name: Publicar infraestructura validada
+        uses: actions/upload-artifact@v7
+        with:
+          name: infraestructura-validada
+          path: build/infra/
+          if-no-files-found: error
+          retention-days: 7
 
 
   
@@ -122,3 +140,65 @@ jobs:
           name: evidencia-pruebas
           path: build/pruebas.log
           if-no-files-found: warn
+
+      - name: Empaquetar aplicacion comprobada
+        shell: bash
+        run: |
+          mkdir -p build/app
+
+          tar -czf build/app/portal-pedidos.tgz \
+            app/main.py app/__init__.py
+
+          git rev-parse HEAD > build/app/commit.txt
+
+          cd build/app
+          sha256sum portal-pedidos.tgz > SHA256SUMS
+
+      - name: Publicar aplicacion validada
+        uses: actions/upload-artifact@v7
+        with:
+          name: aplicacion-validada
+          path: build/app/
+          if-no-files-found: error
+          retention-days: 7
+
+  preparar_artefacto:
+    name: Preparar artefacto de entrega
+    needs: [validar_iac, probar_app]
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Descargar infraestructura
+        uses: actions/download-artifact@v8
+        with:
+          name: infraestructura-validada
+          path: salida/infra
+
+      - name: Descargar aplicacion
+        uses: actions/download-artifact@v8
+        with:
+          name: aplicacion-validada
+          path: salida/app
+
+      - name: Verificar integridad y trazabilidad
+        shell: bash
+        run: |
+          test "$(cat salida/infra/commit.txt)" = "$GITHUB_SHA"
+          test "$(cat salida/app/commit.txt)" = "$GITHUB_SHA"
+
+          (cd salida/infra && sha256sum -c SHA256SUMS)
+          (cd salida/app && sha256sum -c SHA256SUMS)
+
+          printf 'Commit: %s\nEjecucion: %s\n' \
+            "$GITHUB_SHA" "$GITHUB_RUN_ID" \
+            > salida/registro-entrega.txt
+
+          echo "Artefactos verificados correctamente"
+
+      - name: Publicar artefacto de entrega
+        uses: actions/upload-artifact@v7
+        with:
+          name: entrega-${{ github.sha }}
+          path: salida/
+          if-no-files-found: error
+          retention-days: 7
