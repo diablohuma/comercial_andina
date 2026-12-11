@@ -18,6 +18,11 @@ jobs:
     name: Validar infraestructura Bicep
     runs-on: ubuntu-latest
 
+    env:
+      SNAP_SUB: '00000000-0000-0000-0000-000000000000'
+      SNAP_RG: 'rg-udla-iac-demo'
+      SNAP_LOCATION: 'eastus'
+
     steps:
       - name: Descargar repositorio
         uses: actions/checkout@v6
