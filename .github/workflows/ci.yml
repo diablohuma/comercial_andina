@@ -38,3 +38,33 @@ jobs:
 
           echo "Version de Git:"
           git --version
+  probar_app:
+    name: Probar aplicacion Python
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Descargar repositorio
+        uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+
+      - name: Preparar Python
+        uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+
+      - name: Comprobar sintaxis y ejecutar pruebas
+        shell: bash
+        run: |
+          set -o pipefail
+          mkdir -p build
+          python -m compileall -q app
+          python -m unittest discover -s tests -v 2>&1 | tee build/pruebas.log
+
+      - name: Conservar resultados de pruebas
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: evidencia-pruebas
+          path: build/pruebas.log
+          if-no-files-found: warn
