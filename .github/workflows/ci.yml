@@ -13,6 +13,7 @@ permissions:
   contents: read
 
 jobs:
+
   validar_iac:
     name: Validar infraestructura Bicep
     runs-on: ubuntu-latest
@@ -23,21 +24,69 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Explorar entorno de ejecucion
+      - name: Instalar version definida de Bicep
         shell: bash
         run: |
-          echo "Evento: $GITHUB_EVENT_NAME"
-          echo "Repositorio: $GITHUB_REPOSITORY"
-          echo "Commit: $GITHUB_SHA"
+          VERSION="$(tr -d '[:space:]' < .bicep-version)"
 
-          echo "Sistema operativo:"
-          uname -a
+          [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
 
-          echo "Archivos del proyecto:"
-          ls -la
+          mkdir -p "$RUNNER_TEMP/bicep-bin"
 
-          echo "Version de Git:"
-          git --version
+          curl --fail --silent --show-error --location \
+            "https://github.com/Azure/bicep/releases/download/v${VERSION}/bicep-linux-x64" \
+            --output "$RUNNER_TEMP/bicep-bin/bicep"
+
+          chmod +x "$RUNNER_TEMP/bicep-bin/bicep"
+
+          echo "$RUNNER_TEMP/bicep-bin" >> "$GITHUB_PATH"
+
+      - name: Comprobar version de Bicep
+        shell: bash
+        run: bicep --version
+
+      - name: Compilar infraestructura
+        shell: bash
+        run: |
+          mkdir -p build/infra
+
+          bicep build main.bicep \
+            --outfile build/infra/main.json
+
+      - name: Ejecutar linter
+        shell: bash
+        run: bicep lint main.bicep
+
+      - name: Compilar parametros dev y test
+        shell: bash
+        run: |
+          bicep build-params params/dev.bicepparam \
+            --outfile build/infra/dev.parameters.json
+
+          bicep build-params params/test.bicepparam \
+            --outfile build/infra/test.parameters.json
+
+      - name: Validar Snapshot de desarrollo
+        shell: bash
+        run: |
+          bicep snapshot params/dev.bicepparam \
+            --mode validate \
+            --subscription-id "$SNAP_SUB" \
+            --resource-group "$SNAP_RG" \
+            --location "$SNAP_LOCATION"
+
+      - name: Validar Snapshot de pruebas
+        shell: bash
+        run: |
+          bicep snapshot params/test.bicepparam \
+            --mode validate \
+            --subscription-id "$SNAP_SUB" \
+            --resource-group "$SNAP_RG" \
+            --location "$SNAP_LOCATION"
+
+
+
+  
   probar_app:
     name: Probar aplicacion Python
     runs-on: ubuntu-latest
